@@ -4,19 +4,26 @@ MCP server สำหรับควบคุม **CSI ETABS 22** บน Windows 
 
 > ทำขึ้นเพื่อ**ทดลองใช้ภายใน Oriental Consultants (Thailand) Co., Ltd.** ผลทุกอย่างต้องให้วิศวกรตรวจก่อนใช้งาน
 
-## ติดตั้งสำหรับทีม (ง่ายสุด)
+## ติดตั้งเร็วสุด: ให้ Claude ติดตั้งให้
 
-ไม่ต้องมี GitHub, Git หรือ Python: ผู้ดูแลวางไฟล์ไว้ในโฟลเดอร์กลาง (ดู [ปล่อยเวอร์ชันให้ทีม](#ปล่อยเวอร์ชันให้ทีม)) แล้วเพื่อนเปิดโฟลเดอร์นั้น **ดับเบิลคลิก `install.cmd`** และปิด-เปิด Claude ใหม่ รายละเอียดสำหรับผู้ใช้อยู่ใน [`install/INSTALL_TH.md`](install/INSTALL_TH.md)
+1. ขอสิทธิ์เข้า repo จากผู้สร้าง (repo เป็น private ต้องมีบัญชี GitHub ที่ได้รับเชิญ)
+2. เปิด Claude Code (แท็บ Code ในแอป Claude หรือคำสั่ง `claude`) แล้วพิมพ์:
 
-ตัวติดตั้งลง uv (ถ้ายังไม่มี) ติดตั้ง wheel ล่าสุดในโฟลเดอร์ด้วย `uv tool install` ตั้งค่า Claude Desktop (สำรองไฟล์ config ก่อน) และ Claude Code ถ้ามีคำสั่ง `claude` แล้วรัน `doctor` · ตั้ง **`ETABS_MCP_READ_ONLY=1`** ให้เสมอ ยกเว้นรัน `install.cmd -AllowEdit`
+> ติดตั้ง etabs-mcp จาก https://github.com/KobHanbumraj/etabs-mcp ตาม README หัวข้อ "ติดตั้งจาก GitHub" ให้ Claude Desktop และ Claude Code ใช้ได้ ตั้ง `ETABS_MCP_READ_ONLY=1` ถ้าขาด uv หรือ Git ให้ลงให้ด้วย แล้วรัน doctor
+
+Claude จะลง uv/Git ที่ขาด ให้คุณ login GitHub ในหน้าต่างที่เด้งขึ้น แล้วตั้งค่า client ให้ เสร็จแล้วปิด-เปิด Claude ใหม่
+
+### ทางเลือก: ไม่มีบัญชี GitHub
+
+ผู้ดูแลวางไฟล์ไว้ในโฟลเดอร์กลาง (ดู [ปล่อยเวอร์ชันให้ทีม](#ปล่อยเวอร์ชันให้ทีม)) แล้วเพื่อนเปิดโฟลเดอร์นั้น **ดับเบิลคลิก `install.cmd`** และปิด-เปิด Claude ใหม่ รายละเอียดสำหรับผู้ใช้อยู่ใน [`install/INSTALL_TH.md`](install/INSTALL_TH.md) · ตัวติดตั้งลง uv (ถ้ายังไม่มี) ติดตั้ง wheel ล่าสุดในโฟลเดอร์ด้วย `uv tool install` ตั้งค่า Claude Desktop (สำรองไฟล์ config ก่อน) และ Claude Code ถ้ามีคำสั่ง `claude` แล้วรัน `doctor` · ตั้ง **`ETABS_MCP_READ_ONLY=1`** ให้เสมอ ยกเว้นรัน `install.cmd -AllowEdit`
 
 ## ขอ tool ใหม่
 
 ผู้ใช้บอก AI ว่าอยากได้งานที่ tool ปัจจุบันทำไม่ได้ → AI เรียก `get_tool_request_guide` แล้วสัมภาษณ์ทีละคำถาม (แบบ grill-me) จนได้ตัวอย่างข้อมูลเข้า/ผลที่ต้องการ/เกณฑ์ว่าเสร็จ แล้วสร้างไฟล์ `etabs-mcp-request-YYYYMMDD-<หัวข้อ>.md` ให้ผู้ใช้ **ส่งกลับหาผู้สร้าง MCP ทางแชตหรืออีเมล** · แนวคำถามและแม่แบบอยู่ใน `src/etabs_mcp/conventions/tool_request.md` (resource `etabs://feedback/tool-request`)
 
-## ติดตั้งจาก GitHub (ทางเลือก)
+## ติดตั้งจาก GitHub
 
-> แทนที่ `OWNER` ในทุกคำสั่งด้วยชื่อ GitHub user/organization ของ repo
+repo: https://github.com/KobHanbumraj/etabs-mcp (private) · เวอร์ชันล่าสุดดูที่ tag
 
 ### สิ่งที่ต้องมี (ทุกเครื่อง)
 
@@ -30,12 +37,12 @@ MCP server สำหรับควบคุม **CSI ETABS 22** บน Windows 
 รันคำสั่งนี้ใน PowerShell **หนึ่งครั้งก่อนตั้งค่า client** เพื่อ login GitHub (หน้าต่างของ Git Credential Manager จะเด้งขึ้น) และให้ uv ดาวน์โหลด dependency ไว้ใน cache
 
 ```powershell
-uvx --from git+https://github.com/OWNER/etabs-mcp@v0.2.0 etabs-mcp doctor
+uvx --from git+https://github.com/KobHanbumraj/etabs-mcp@v0.2.0 etabs-mcp doctor
 ```
 
 เปิด ETABS ไว้ด้วย ถ้าทุกบรรทัดเป็น `[ok]` แปลว่าพร้อมใช้
 
-ถ้าใช้ SSH key ให้เปลี่ยน URL เป็น `git+ssh://git@github.com/OWNER/etabs-mcp@v0.2.0`
+ถ้าใช้ SSH key ให้เปลี่ยน URL เป็น `git+ssh://git@github.com/KobHanbumraj/etabs-mcp@v0.2.0`
 
 ## ตั้งค่า client
 
@@ -50,7 +57,7 @@ Settings > Developer > Edit Config (`claude_desktop_config.json`)
   "mcpServers": {
     "etabs": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/OWNER/etabs-mcp@v0.2.0", "etabs-mcp"],
+      "args": ["--from", "git+https://github.com/KobHanbumraj/etabs-mcp@v0.2.0", "etabs-mcp"],
       "env": { "ETABS_MCP_READ_ONLY": "1" }
     }
   }
@@ -64,7 +71,7 @@ Settings > Developer > Edit Config (`claude_desktop_config.json`)
 ### Claude Code
 
 ```powershell
-claude mcp add etabs --scope user -e ETABS_MCP_READ_ONLY=1 -- uvx --from git+https://github.com/OWNER/etabs-mcp@v0.2.0 etabs-mcp
+claude mcp add etabs --scope user -e ETABS_MCP_READ_ONLY=1 -- uvx --from git+https://github.com/KobHanbumraj/etabs-mcp@v0.2.0 etabs-mcp
 ```
 
 ### OpenAI Codex (GPT)
@@ -74,7 +81,7 @@ claude mcp add etabs --scope user -e ETABS_MCP_READ_ONLY=1 -- uvx --from git+htt
 ```toml
 [mcp_servers.etabs]
 command = "uvx"
-args = ["--from", "git+https://github.com/OWNER/etabs-mcp@v0.2.0", "etabs-mcp"]
+args = ["--from", "git+https://github.com/KobHanbumraj/etabs-mcp@v0.2.0", "etabs-mcp"]
 startup_timeout_sec = 120
 tool_timeout_sec = 600
 ```
@@ -95,7 +102,7 @@ tool_timeout_sec = 600
     "etabs": {
       "type": "stdio",
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/OWNER/etabs-mcp@v0.2.0", "etabs-mcp"]
+      "args": ["--from", "git+https://github.com/KobHanbumraj/etabs-mcp@v0.2.0", "etabs-mcp"]
     }
   }
 }
