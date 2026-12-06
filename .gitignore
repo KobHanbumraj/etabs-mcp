@@ -1,0 +1,28 @@
+__pycache__/
+*.py[cod]
+.venv/
+dist/
+.pytest_cache/
+.env
+
+# ETABS model and analysis files - never commit project data
+*.[eE][dD][bB]
+*.[eE]2[kK]
+*.$et
+*.ebk
+*.K_*
+*.Y
+*.Y$$
+*.Y0*
+*.Y_*
+*.msh
+*.LOG
+*.OUT
+*.tlog
+
+# MCP backups and local test models
+_mcp_backups/
+scratch/
+
+# local agent settings
+.claude/settings.local.json
