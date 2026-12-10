@@ -1,6 +1,7 @@
 """Find and read any ETABS OAPI method (work item 1H).
 
-search_oapi / describe_oapi read the installed type library: no ETABS needed.
+search_oapi / describe_oapi read the installed type library and, when it can be read,
+the ETABS API help file of this computer (oapi_docs): no ETABS needed.
 call_oapi runs one read-only method (Get*/Count*) on the pinned model, in kN-m-C.
 There is no generic write: edits go through the real tools (pin, lock, backup, plan).
 """
@@ -15,34 +16,52 @@ from mcp.types import ToolAnnotations
 
 from .. import com
 from ..app import mcp, tool
-from ..etabs_client import api, oapi_index, units
+from ..etabs_client import api, oapi_docs, oapi_index, units
 from . import analysis
 
 _MAX_ITEMS_CAP = 5000
 
 
+def _load() -> tuple[dict, dict | None, str | None]:
+    index = oapi_index.load_index()
+    try:
+        typelib = oapi_index.find_typelib()
+    except com.EtabsError:
+        typelib = None
+    docs, problem = oapi_docs.try_load_docs(typelib)
+    return index, docs, problem
+
+
+def _with_docs_note(result: dict, problem: str | None) -> dict:
+    if problem:
+        result["docs_note"] = f"Descriptions unavailable: {problem}"
+    return result
+
+
 async def search_oapi(query: str, limit: int = 20, read_only: bool = False) -> dict:
     """Search the ETABS OAPI (all 1,200+ methods of the installed ETABS) by words in the
-    name, e.g. "FrameObj Section", "JointDispl", "Story Elevation", "eItemType".
+    name or description, e.g. "FrameObj Section", "JointDispl", "story drift", "eItemType".
 
-    Works without ETABS open. Each hit has its full signature and whether call_oapi may
-    run it (read_only). Pass read_only=true to list only those. Use describe_oapi for
-    parameter details and enum values. For tasks a dedicated tool covers, use that tool.
+    Works without ETABS open. Each hit has its full signature, a one-line summary from the
+    ETABS API help, and whether call_oapi may run it (read_only). Pass read_only=true to
+    list only those. Use describe_oapi for parameter details and enum values. For tasks a
+    dedicated tool covers, use that tool. The first call reads the help file (some seconds).
     """
-    index = await asyncio.to_thread(oapi_index.load_index)
-    return oapi_index.search(index, query, limit, read_only)
+    index, docs, problem = await asyncio.to_thread(_load)
+    return _with_docs_note(oapi_index.search(index, query, limit, read_only, docs), problem)
 
 
 async def describe_oapi(name: str) -> dict:
     """Signature of one OAPI method ("FrameObj.GetSection", "Results.FrameForce") or the
     values of an enum ("eItemType"): parameter order, in/ref/out direction, types,
-    defaults, enum values, and how comtypes returns the ref/out values.
+    defaults, enum values, and how comtypes returns the ref/out values, plus the summary,
+    parameter descriptions, return value and remarks from the ETABS API help file of this
+    computer ('CSI API ETABS v1.chm').
 
-    Works without ETABS open. Parameter meanings are in 'CSI API ETABS v1.chm' in the
-    ETABS folder.
+    Works without ETABS open.
     """
-    index = await asyncio.to_thread(oapi_index.load_index)
-    return oapi_index.describe(index, name)
+    index, docs, problem = await asyncio.to_thread(_load)
+    return _with_docs_note(oapi_index.describe(index, name, docs), problem)
 
 
 mcp.add_tool(search_oapi, annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True))

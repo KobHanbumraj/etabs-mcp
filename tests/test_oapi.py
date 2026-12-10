@@ -62,6 +62,7 @@ INDEX = {
 @pytest.fixture(autouse=True)
 def fake_index(monkeypatch):
     monkeypatch.setattr(oapi_index, "load_index", lambda refresh=False: INDEX)
+    monkeypatch.setattr(oapi.oapi_docs, "try_load_docs", lambda typelib=None: (None, None))
 
 
 # --- index queries ---------------------------------------------------------

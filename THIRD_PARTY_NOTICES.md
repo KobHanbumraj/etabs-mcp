@@ -31,3 +31,15 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## rclab-auth/csi-mcp (MIT)
+
+`src/etabs_mcp/etabs_client/oapi_docs.py` follows the approach of
+`common/csi_docs.py` from https://github.com/rclab-auth/csi-mcp: decompile the
+user's own installed API help file with the Windows help viewer
+(`hh.exe -decompile`) and cache per-function texts. The code in this package was
+written separately; the idea is credited to csi-mcp, MIT License, Copyright (c)
+2026 Vassilis K. Papanikolaou, Aristotle University of Thessaloniki.
+
+No CSI documentation is distributed with this package. The help file
+(`CSI API ETABS v1.chm`) is read from the user's ETABS installation at run time.

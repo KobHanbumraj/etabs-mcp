@@ -368,8 +368,24 @@ def python_call(entry: dict) -> str:
     return f"{call}  # -> {entry['returns']} value"
 
 
-def summary(entry: dict) -> dict:
-    return {"name": entry["name"], "signature": signature(entry), "read_only": entry.get("read_only", False)}
+def doc_for(entry: dict, docs: dict | None) -> dict:
+    """Help-file texts (oapi_docs) for one method, or {}."""
+    if not docs:
+        return {}
+    return docs.get("methods", {}).get(f"{entry['class']}.{entry['method']}", {})
+
+
+def _first_sentence(text: str, limit: int = 160) -> str:
+    head = text.split(". ")[0].rstrip(".") + "."
+    return head if len(head) <= limit else head[: limit - 1].rstrip() + "\u2026"
+
+
+def summary(entry: dict, docs: dict | None = None) -> dict:
+    row = {"name": entry["name"], "signature": signature(entry), "read_only": entry.get("read_only", False)}
+    text = doc_for(entry, docs).get("summary")
+    if text:
+        row["summary"] = _first_sentence(text)
+    return row
 
 
 def _score(name: str, method: str, terms: list[str]) -> int | None:
@@ -385,8 +401,15 @@ def _score(name: str, method: str, terms: list[str]) -> int | None:
     return 2 + len(name) // 20
 
 
-def search(index: dict, query: str, limit: int = 20, read_only: bool = False) -> dict:
-    """Methods (and enums) whose name contains every word of the query (case-insensitive)."""
+_DOC_MATCH = 100  # description-only matches rank after every name match
+
+
+def search(index: dict, query: str, limit: int = 20, read_only: bool = False, docs: dict | None = None) -> dict:
+    """Methods (and enums) whose name contains every word of the query (case-insensitive).
+
+    With help-file texts (`docs`), methods whose name plus summary contain every word
+    also match, ranked after the name matches.
+    """
     terms = [t.casefold() for t in re.split(r"[\s.,]+", query.strip()) if t]
     if not terms:
         raise EtabsError("Give one or more words, e.g. 'FrameObj Section' or 'JointDispl'.")
@@ -396,6 +419,10 @@ def search(index: dict, query: str, limit: int = 20, read_only: bool = False) ->
         if read_only and not entry.get("read_only"):
             continue
         score = _score(entry["name"], entry["method"], terms)
+        if score is None and docs:
+            text = f"{entry['name']} {doc_for(entry, docs).get('summary', '')}".casefold()
+            if all(t in text for t in terms):
+                score = _DOC_MATCH + len(entry["name"]) // 20
         if score is not None:
             hits.append((score, entry["name"], entry))
     hits.sort(key=lambda h: (h[0], h[1].casefold()))
@@ -405,7 +432,7 @@ def search(index: dict, query: str, limit: int = 20, read_only: bool = False) ->
     return {
         "query": query,
         "total_methods": len(hits),
-        "methods": [summary(e) for _s, _n, e in hits[:limit]],
+        "methods": [summary(e, docs) for _s, _n, e in hits[:limit]],
         "enums": enum_hits[:limit],
         "next": "describe_oapi(name) for parameters; call_oapi(name, args) for read_only methods",
     }
@@ -435,13 +462,23 @@ def resolve(index: dict, name: str) -> dict:
     raise EtabsError(f"No OAPI method '{name}'.{hint}")
 
 
-def describe(index: dict, name: str) -> dict:
-    """Full signature of one method, or the members of an enum (e.g. 'eItemType')."""
+def describe(index: dict, name: str, docs: dict | None = None) -> dict:
+    """Full signature of one method, or the members of an enum (e.g. 'eItemType').
+
+    With help-file texts (`docs`, from oapi_docs) it adds the summary, each parameter's
+    description, the return value and remarks.
+    """
     enums = index["enums"]
     enum_key = {k.casefold(): k for k in enums}.get(name.strip().casefold())
     if enum_key is not None:
-        return {"kind": "enum", "name": enum_key, "values": enums[enum_key]}
+        result = {"kind": "enum", "name": enum_key, "values": enums[enum_key]}
+        text = ((docs or {}).get("types", {}).get(enum_key) or {}).get("summary")
+        if text:
+            result["summary"] = text
+        return result
     entry = resolve(index, name)
+    doc = doc_for(entry, docs)
+    param_docs = doc.get("params", {})
     params = []
     for p in entry["params"]:
         row = {k: p[k] for k in ("name", "type", "direction", "optional")}
@@ -449,6 +486,8 @@ def describe(index: dict, name: str) -> dict:
             row["default"] = p["default"]
         if p["type"].rstrip("[]") in enums:
             row["enum_values"] = enums[p["type"].rstrip("[]")]
+        if param_docs.get(p["name"]):
+            row["description"] = param_docs[p["name"]]
         params.append(row)
     result = {
         "kind": "method",
@@ -456,18 +495,32 @@ def describe(index: dict, name: str) -> dict:
         "interface": entry["class"],
         "signature": signature(entry),
         "python_call": python_call(entry),
+    }
+    if doc.get("summary"):
+        result["summary"] = doc["summary"]
+    result.update({
         "params": params,
         "returns": entry["returns"],
         "read_only": entry.get("read_only", False),
         "callable_with_call_oapi": entry.get("read_only", False),
-    }
+    })
+    if doc.get("returns"):
+        result["returns_description"] = doc["returns"]
+    if doc.get("remarks"):
+        result["remarks"] = doc["remarks"]
     reason = blocked_reason(entry)
     if reason:
         result["blocked_reason"] = reason
     if entry.get("description"):
         result["description"] = entry["description"]
-    result["note"] = (
-        "Signatures come from the installed ETABSv1.tlb. For the meaning of each parameter see "
-        "'CSI API ETABS v1.chm' in the ETABS folder (not copied here)."
-    )
+    if doc:
+        result["note"] = (
+            "Signatures come from the installed ETABSv1.tlb; descriptions from 'CSI API ETABS v1.chm' "
+            "on this computer."
+        )
+    else:
+        result["note"] = (
+            "Signatures come from the installed ETABSv1.tlb. For the meaning of each parameter see "
+            "'CSI API ETABS v1.chm' in the ETABS folder."
+        )
     return result
