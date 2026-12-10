@@ -97,6 +97,20 @@ def get_model_filename(model: Any, include_path: bool = True) -> str:
     return value
 
 
+def get_open_model_filename(model: Any, include_path: bool = True) -> str:
+    """Like get_model_filename(), but None reads as '' (no model open).
+
+    A freshly started ETABS 22.7.0 with no model (not even a blank one) returns None
+    from GetModelFilename (live, 2026-12-07). Callers treat '' like an untitled model.
+    """
+    value = model.GetModelFilename(include_path)
+    if value is None:
+        return ""
+    if not isinstance(value, str):
+        raise InvalidApiValueError("GetModelFilename", value, "a str or None (no model open)")
+    return value
+
+
 def get_results_available(model: Any) -> bool:
     """SapModel.GetResultsAvailable() -> bool. False means 'no results', not an error."""
     return _as_bool(model.GetResultsAvailable(), "GetResultsAvailable")

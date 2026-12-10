@@ -37,12 +37,12 @@ repo: https://github.com/KobHanbumraj/etabs-mcp (private) · เวอร์ช�
 รันคำสั่งนี้ใน PowerShell **หนึ่งครั้งก่อนตั้งค่า client** เพื่อ login GitHub (หน้าต่างของ Git Credential Manager จะเด้งขึ้น) และให้ uv ดาวน์โหลด dependency ไว้ใน cache
 
 ```powershell
-uvx --from git+https://github.com/KobHanbumraj/etabs-mcp@v0.2.0 etabs-mcp doctor
+uvx --from git+https://github.com/KobHanbumraj/etabs-mcp@v0.2.1 etabs-mcp doctor
 ```
 
 เปิด ETABS ไว้ด้วย ถ้าทุกบรรทัดเป็น `[ok]` แปลว่าพร้อมใช้
 
-ถ้าใช้ SSH key ให้เปลี่ยน URL เป็น `git+ssh://git@github.com/KobHanbumraj/etabs-mcp@v0.2.0`
+ถ้าใช้ SSH key ให้เปลี่ยน URL เป็น `git+ssh://git@github.com/KobHanbumraj/etabs-mcp@v0.2.1`
 
 ## ตั้งค่า client
 
@@ -57,7 +57,7 @@ Settings > Developer > Edit Config (`claude_desktop_config.json`)
   "mcpServers": {
     "etabs": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/KobHanbumraj/etabs-mcp@v0.2.0", "etabs-mcp"],
+      "args": ["--from", "git+https://github.com/KobHanbumraj/etabs-mcp@v0.2.1", "etabs-mcp"],
       "env": { "ETABS_MCP_READ_ONLY": "1" }
     }
   }
@@ -71,7 +71,7 @@ Settings > Developer > Edit Config (`claude_desktop_config.json`)
 ### Claude Code
 
 ```powershell
-claude mcp add etabs --scope user -e ETABS_MCP_READ_ONLY=1 -- uvx --from git+https://github.com/KobHanbumraj/etabs-mcp@v0.2.0 etabs-mcp
+claude mcp add etabs --scope user -e ETABS_MCP_READ_ONLY=1 -- uvx --from git+https://github.com/KobHanbumraj/etabs-mcp@v0.2.1 etabs-mcp
 ```
 
 ### OpenAI Codex (GPT)
@@ -81,7 +81,7 @@ claude mcp add etabs --scope user -e ETABS_MCP_READ_ONLY=1 -- uvx --from git+htt
 ```toml
 [mcp_servers.etabs]
 command = "uvx"
-args = ["--from", "git+https://github.com/KobHanbumraj/etabs-mcp@v0.2.0", "etabs-mcp"]
+args = ["--from", "git+https://github.com/KobHanbumraj/etabs-mcp@v0.2.1", "etabs-mcp"]
 startup_timeout_sec = 120
 tool_timeout_sec = 600
 ```
@@ -102,7 +102,7 @@ tool_timeout_sec = 600
     "etabs": {
       "type": "stdio",
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/KobHanbumraj/etabs-mcp@v0.2.0", "etabs-mcp"]
+      "args": ["--from", "git+https://github.com/KobHanbumraj/etabs-mcp@v0.2.1", "etabs-mcp"]
     }
   }
 }
@@ -123,6 +123,7 @@ tool_timeout_sec = 600
 | `ETABS_MCP_PID` | เลือก ETABS instance ด้วย process ID เมื่อเปิดหลายหน้าต่าง (หรือเลือกระหว่างใช้งานด้วย `get_context(select_pid=...)`) |
 | `ETABS_MCP_CONTEXT_TIMEOUT_S` | เวลารอ ETABS ตอบใน `get_context` (ค่าเริ่มต้น 10 วินาที) เกินแล้วตอบด้วยข้อมูลวินิจฉัยแทน |
 | `ETABS_MCP_READ_TIMEOUT_S` | เวลารอสูงสุดของ tool อ่านอย่างเดียว (ค่าเริ่มต้น 150 วินาที ต่ำกว่าที่ client ส่วนใหญ่รอ ~180 วินาที) เกินแล้วคืน error ว่า ETABS ไม่ตอบ (เช่นติด dialog) ให้เรียก `get_context` ดูต่อ · ใส่ `0` เพื่อปิด · tool ที่แก้โมเดล (เช่น `run_analysis`) ไม่ถูกจำกัดเวลา |
+| `ETABS_MCP_TLB_PATH` | path ของ `ETABSv1.tlb` สำหรับ `search_oapi`/`describe_oapi`/`call_oapi` (ปกติหาเองจาก registry หรือ `ETABS 2x\NativeAPI\x64\`) · index เก็บแคชที่ `%LOCALAPPDATA%\etabs-mcp\oapi\` |
 | `ETABS_EXE_PATH` | path ของ `ETABS.exe` ที่ `start_etabs` จะเปิด |
 
 ใส่ใน config ของ client ผ่าน key `env` (Codex: `env = { ETABS_MCP_READ_ONLY = "1" }`)
@@ -140,13 +141,14 @@ tool_timeout_sec = 600
 
 ## Tools
 
-จำนวนลงทะเบียน: ค่าเริ่มต้น **47** ตัว · `ALLOW_SCRIPT=1` **48** ตัว · `READ_ONLY=1` **23** ตัว · `NO_EXPORT=1` **45** ตัว · `READ_ONLY=1` + `NO_EXPORT=1` **21** ตัว
+จำนวนลงทะเบียน: ค่าเริ่มต้น **50** ตัว · `ALLOW_SCRIPT=1` **51** ตัว · `READ_ONLY=1` **26** ตัว · `NO_EXPORT=1` **48** ตัว · `READ_ONLY=1` + `NO_EXPORT=1` **24** ตัว
 
 ป้ายย่อ: `R` = `readOnlyHint` · `D` = `destructiveHint` · `I` = `idempotentHint` (ทุกตัว `openWorldHint=false`)
 
 | กลุ่ม | แกนสิทธิ์ | Tools | ป้าย / หมายเหตุ |
 |---|---|---|---|
 | อ่านอย่างเดียว (Pure Read-Only) | — | `get_context` `get_status` `get_naming_convention` `get_tool_request_guide` `get_stories` `list_objects` `list_properties` `list_loads` `get_selection` `list_tables` `table_fields` `audit_model` `preview_model_changes` `get_case_status` `get_results` `get_design_summary` | `R I` (`get_naming_convention` และ `get_tool_request_guide` ทำงานออฟไลน์ไม่ต้องต่อ ETABS; `get_results` คืนการเลือก output เดิมให้ และ `kind="frame_force_max"` จัดอันดับชิ้นส่วนที่รับแรงสูงสุดบน server คืนชิ้นละแถว (ค่าสูงสุดของ P V2 V3 T M2 M3 พร้อม combo และตำแหน่ง) ใช้หาคาน/เสาที่รับแรงมากที่สุดโดยไม่ต้องดึงข้อมูลดิบทุกจุด; `get_design_summary` แบบ pier/spandrel ต้องรัน Shear Wall Design ใน ETABS เองก่อน (MCP สั่งไม่ได้) ถ้ายังไม่รันจะแจ้ง error ทันที และอ่านผลจากตาราง `Shear Wall Pier/Spandrel Design Summary` (ระบุใน `source_table`) ไม่เรียก `GetPierSummaryResults` ที่เคยทำ server แครช; `get_context` เปลี่ยนได้แค่ pin ของ session ไม่แตะโมเดล) |
+| ค้นและอ่าน OAPI โดยตรง | — | `search_oapi` `describe_oapi` `call_oapi` | `R I` (`search_oapi`/`describe_oapi` ทำงานออฟไลน์ อ่าน signature จาก `ETABSv1.tlb` ที่ติดตั้งในเครื่อง ไม่ต้องเปิด ETABS; `call_oapi` เรียกได้เฉพาะเมธอดอ่าน `Results.*` / `Get*` / `Count*` บนโมเดลที่ pin ไว้ หน่วย kN-m-C ไม่มีทางเขียนแบบอิสระ ปฏิเสธเมธอดที่เขียนไฟล์ (`*CSVFile*`) และปิดกลุ่ม `Design*` ทั้งหมดไว้ก่อน (บางตัวเคยทำ ETABS ค้าง/แครชเมื่อยังไม่มีผลออกแบบ ใช้ `get_design_summary` แทน); `GetPresentUnits` อ่านหน่วยบนจอโดยไม่สลับหน่วย; `Results.*` ใส่ `load_cases`/`load_combinations` แล้วคืนการเลือก output เดิมให้) |
 | มุมมอง & เลือกแสดงในหน้าต่าง | `touches_gui` | `select_frames` `get_table` `set_etabs_view` `display_etabs_results` `capture_etabs_view` | `I` (`capture_etabs_view` refresh หน้าต่างและบันทึก PNG ได้ผ่าน `save_path`; คงไว้ทั้งใน `READ_ONLY=1` และ `NO_EXPORT=1` เพื่อใช้วินิจฉัย; ไม่แก้โมเดล, คงไว้ใน `READ_ONLY=1`, เปลี่ยน selection/viewport/display ในหน้าต่าง ETABS) |
 | ส่งออกรายงาน & ไฟล์ | `touches_gui` + `writes_disk` | `export_model` `capture_report_pack` | `D` (ไม่แก้โมเดล, คงไว้ใน `READ_ONLY=1`, ซ่อนเมื่อ `NO_EXPORT=1`; ค่าเริ่มต้น `overwrite=false` ไม่ทับไฟล์เดิม แต่ติด `D` เพราะรองรับ `overwrite=true`) |
 | จัดการ Session / ไฟล์โมเดล | `modifies_model` | `start_etabs` (`I`), `open_model` (`D`), `new_grid_model` (`D`), `save_model` (`D`) | ซ่อนใน `READ_ONLY=1` |
@@ -162,6 +164,15 @@ tool_timeout_sec = 600
 - ETABS หน้าต่างเดียว → pin ให้เอง · หลายหน้าต่าง → ไม่ pin จนกว่าจะส่ง `select_pid` · pin ไม่สลับเองเงียบ ๆ
 - tool อ่านไม่ pin และแนบ `model_file` ในผล · tool เขียนตอนยังไม่ pin จะ pin หน้าต่างเดียวที่เปิดอยู่ (รายงาน `pinned_model`) · pin แล้วไฟล์ที่เปิดไม่ตรง → error ไม่แก้อะไร
 - ถ้า ETABS ไม่ตอบ (dialog ค้าง/รันวิเคราะห์อยู่) `get_context` ตอบด้วยข้อมูลวินิจฉัยแบบไม่ใช้ COM: `worker_busy`, งานที่ค้าง, dialog ที่เปิดอยู่
+
+### ค้น OAPI เมื่อไม่มี tool ตรงงาน
+
+- `search_oapi("FrameObj Section")` → รายชื่อเมธอดพร้อม signature และบอกว่า `call_oapi` เรียกได้ไหม
+- `describe_oapi("Results.JointDispl")` → ลำดับพารามิเตอร์ ทิศ in/ref/out ค่า default และค่าของ enum (`describe_oapi("eItemTypeElm")`) ตรงกับที่ `comtypes` เรียกจริง
+- `call_oapi("Results.JointDispl", {"Name": "12", "ItemTypeElm": "ObjectElm"}, load_combinations=["ULS1"])` → ค่า ref/out แยกตามชื่อ (array ยาวถูกตัดที่ `max_items` และบอกความยาวจริงใน `truncated`)
+- ค่า ref (เช่น `FieldKeyList` ของ `DatabaseTables.GetTableForDisplayArray`) ส่งเข้าตามชื่อได้หรือละไว้ก็ได้ ส่วนค่า out ส่งเข้าไม่ได้ · ใส่ชนิดผิดจะได้ error บอกชื่อพารามิเตอร์
+- งานที่ต้องแก้โมเดลให้ใช้ tool จริง หรือขอ tool ใหม่ (`get_tool_request_guide`) · ความหมายของพารามิเตอร์ดูใน `CSI API ETABS v1.chm` ในโฟลเดอร์ ETABS
+- โค้ดอ่าน type library ดัดแปลงจาก david-mamani/etabs-mcp (MIT) ดู `THIRD_PARTY_NOTICES.md`
 
 ## ข้อควรระวัง
 

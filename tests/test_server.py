@@ -215,7 +215,7 @@ def test_all_tools_have_four_annotations_and_corrected_labels():
 
 def test_read_only_mode_hides_writing_tools():
     ro_tools = _list_tools_in_subprocess(ETABS_MCP_READ_ONLY="1")
-    assert len(ro_tools) == 23  # 1E-d: + get_context, + get_tool_request_guide
+    assert len(ro_tools) == 26  # 1E-d: + get_context, + get_tool_request_guide; 1H: + search/describe/call_oapi
 
     # Pure read-only + touches_gui + writes_disk tools are kept in READ_ONLY mode (plan v3, 2.4.1)
     for kept in (
@@ -235,6 +235,9 @@ def test_read_only_mode_hides_writing_tools():
         "display_etabs_results",
         "export_model",
         "capture_report_pack",
+        "search_oapi",
+        "describe_oapi",
+        "call_oapi",
     ):
         assert kept in ro_tools, kept
 
@@ -267,7 +270,7 @@ def test_read_only_mode_hides_writing_tools():
 
 def test_no_export_mode_hides_writes_disk_tools():
     no_exp = _list_tools_in_subprocess(ETABS_MCP_NO_EXPORT="1")
-    assert len(no_exp) == 45  # 1E-d: + get_context, + get_tool_request_guide
+    assert len(no_exp) == 48  # 1E-d: + get_context, + get_tool_request_guide; 1H: + search/describe/call_oapi
     for hidden in ("export_model", "capture_report_pack"):
         assert hidden not in no_exp
     for kept in (
@@ -284,7 +287,7 @@ def test_no_export_mode_hides_writes_disk_tools():
         assert kept in no_exp
 
     ro_no_exp = _list_tools_in_subprocess(ETABS_MCP_READ_ONLY="1", ETABS_MCP_NO_EXPORT="1")
-    assert len(ro_no_exp) == 21  # 1E-d: + get_context, + get_tool_request_guide
+    assert len(ro_no_exp) == 24  # 1E-d: + get_context, + get_tool_request_guide
     for hidden in ("export_model", "capture_report_pack", "save_model", "add_frames", "run_analysis"):
         assert hidden not in ro_no_exp
     for kept in (

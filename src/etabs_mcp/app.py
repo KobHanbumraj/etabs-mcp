@@ -395,6 +395,8 @@ mcp = _EtabsFastMCP(
         "Never unlock a model, overwrite a file or discard unsaved work unless the user agreed. "
         "Follow team member naming conventions (C/CX/SC, GB/B/RB/IB/BST/SB, GS/S/PS/RS, F/FS); "
         "call get_naming_convention or read etabs://conventions/naming before defining sections or naming elements. "
+        "To read something no dedicated tool covers, use search_oapi, then describe_oapi, then call_oapi "
+        "(read-only ETABS API methods). "
         "Built for internal trial at Oriental Consultants (Thailand) Co., Ltd. If the user wants something no tool can do, "
         "call get_tool_request_guide, interview them one question at a time, then give them a request .md file "
         "to send to the etabs-mcp author by chat or email."

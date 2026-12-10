@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "etabs-mcp"
-version = "0.2.0"
+version = "0.2.1"
 description = "MCP server that controls CSI ETABS 22 on Windows through the COM API"
 readme = "README.md"
 requires-python = ">=3.10"

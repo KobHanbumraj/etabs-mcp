@@ -15,13 +15,18 @@ DEFAULT_CONTEXT_TIMEOUT_S = 10.0  # override with env ETABS_MCP_CONTEXT_TIMEOUT_
 def _status(model) -> dict:
     version, number, code = model.GetVersion()
     com.check(code, "GetVersion")
+    try:
+        locked: bool | None = api.get_model_is_locked(model)
+    except Exception:  # ETABS with no model open may not answer: report None
+        locked = None
     return {
         **units.screen_units_metadata(model),
         "connected": True,
         "etabs_version": version,
+        "model_open": session.model_open(model),
         # GetModelFilename can report the '.$et' sidecar after a save: report the .EDB.
-        "model_file": session.resolve_model_path(model) or api.get_model_filename(model, True),
-        "model_locked": api.get_model_is_locked(model),
+        "model_file": session.resolve_model_path(model) or api.get_open_model_filename(model, True),
+        "model_locked": locked,
         "units_in_tool_results": com.UNITS,
         "server_read_only": read_only(),
     }
@@ -105,6 +110,19 @@ def open_model(path: str, discard_unsaved_changes: bool = False) -> dict:
     return _renew_pin(_status(model))
 
 
+_E_POINTER = 0x80004003
+
+
+def _is_invalid_pointer(exc: BaseException) -> bool:
+    """COM E_POINTER ('Invalid pointer'), the error NewGridOnly gives while ETABS is minimized."""
+    code = getattr(exc, "hresult", None)
+    if not isinstance(code, int) and exc.args and isinstance(exc.args[0], int):
+        code = exc.args[0]
+    if isinstance(code, int) and not isinstance(code, bool) and code & 0xFFFFFFFF == _E_POINTER:
+        return True
+    return "invalid pointer" in str(exc).lower()
+
+
 @tool(writes=True, destructive=True)
 def new_grid_model(
     stories: int,
@@ -115,18 +133,31 @@ def new_grid_model(
     spacing_y: float,
     discard_unsaved_changes: bool = False,
 ) -> dict:
-    """Create a new model with a rectangular grid (metres). Replaces the current model."""
-    if not discard_unsaved_changes:
-        raise com.EtabsError("This replaces the current model. Ask the user, then pass discard_unsaved_changes=true.")
+    """Create a new model with a rectangular grid (metres). Replaces the current model.
+
+    When ETABS has a model open, set discard_unsaved_changes=true only after the user
+    confirmed it may be closed without saving. With no model open it is not needed.
+    """
     if min(stories, bays_x, bays_y) < 1 or min(story_height, spacing_x, spacing_y) <= 0:
         raise com.EtabsError("Counts must be >= 1 and dimensions > 0.")
     model = com.sap_model()
+    if not discard_unsaved_changes and session.model_open(model) is not False:
+        raise com.EtabsError("This replaces the current model. Ask the user, then pass discard_unsaved_changes=true.")
     session.forget_export_renames()
     com.check(model.InitializeNewModel(com.KN_M_C), "InitializeNewModel")
-    com.check(
-        model.File.NewGridOnly(stories, story_height, story_height, bays_x + 1, bays_y + 1, spacing_x, spacing_y),
-        "File.NewGridOnly",
-    )
+    try:
+        com.check(
+            model.File.NewGridOnly(stories, story_height, story_height, bays_x + 1, bays_y + 1, spacing_x, spacing_y),
+            "File.NewGridOnly",
+        )
+    except Exception as exc:
+        if not _is_invalid_pointer(exc):
+            raise
+        # ETABS 22.7.0 fails NewGridOnly with COM 'Invalid pointer' while its window is minimized.
+        raise com.EtabsError(
+            f"{exc} ETABS had already cleared the previous model (InitializeNewModel), so it is "
+            "now blank. If the ETABS window is minimized, restore it and call new_grid_model again."
+        ) from exc
     return _renew_pin(_status(model))
 
 
@@ -159,7 +190,7 @@ def save_model(path: str = "", overwrite: bool = False) -> dict:
     result = {
         **units.screen_units_metadata(model),
         # GetModelFilename can report the '.$et' sidecar right after a save: report the .EDB.
-        "saved": session.resolve_model_path(model) or api.get_model_filename(model, True),
+        "saved": session.resolve_model_path(model) or api.get_open_model_filename(model, True),
     }
     if edb_after_export:
         result["saved_to_edb_after_export"] = True

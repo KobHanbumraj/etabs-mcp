@@ -34,7 +34,7 @@ def get_case_status() -> list[dict]:
 def run_analysis() -> dict:
     """Run the analysis. The model must already be saved; large models take minutes."""
     model = com.sap_model()
-    filename = api.get_model_filename(model, True)
+    filename = api.get_open_model_filename(model, True)
     if not filename or filename.startswith("("):
         raise com.EtabsError("Save the model first (save_model with a path).")
     com.check(model.Analyze.RunAnalysis(), "Analyze.RunAnalysis")

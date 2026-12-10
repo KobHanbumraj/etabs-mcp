@@ -30,7 +30,8 @@ uv run etabs-mcp doctor
 | `src/etabs_mcp/com.py` | shim ส่งต่อ `etabs_client` (worker/session/api) ให้ tool เดิม · โค้ดใหม่ import จาก `etabs_client` ตรง |
 | `src/etabs_mcp/app.py` | FastMCP, decorator `@tool`, read-only mode |
 | `src/etabs_mcp/conventions/` | มาตรฐานการเรียกชื่อชิ้นส่วนโครงสร้าง (`naming.md`) |
-| `src/etabs_mcp/tools/` | `session` `query` `conventions` `model` `lateral` `audit` `analysis` `design` `export` `view` `script` |
+| `src/etabs_mcp/tools/` | `session` `query` `conventions` `model` `lateral` `audit` `analysis` `design` `export` `view` `script` `oapi` |
+| `src/etabs_mcp/etabs_client/oapi_index.py` | index ของ OAPI จาก `ETABSv1.tlb` ในเครื่อง (ใช้กับ `search_oapi`/`describe_oapi`/`call_oapi`) · ส่วนอ่าน typelib ดัดแปลงจากโค้ด MIT ดู `THIRD_PARTY_NOTICES.md` |
 | `src/etabs_mcp/server.py` | entry point และ `doctor` |
 | `tests/` | เทสต์ที่ไม่ต้องเปิด ETABS |
 

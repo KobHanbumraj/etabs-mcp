@@ -17,7 +17,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 FIXTURE = Path(__file__).with_name(f"tool_inventory_v{VERSION}.json")
 
 MODES: dict[str, dict[str, str]] = {
@@ -52,7 +52,7 @@ def build() -> dict:
     modes = {mode: collect(mode) for mode in MODES}
     return {
         "version": VERSION,
-        "note": "Phase 1 tool surface with 3-axis permissions (modifies_model/touches_gui/writes_disk), 4 ToolAnnotations fields, and ETABS_MCP_NO_EXPORT mode (v0.2.0). Regenerate only on purpose.",
+        "note": "Phase 1 tool surface with 3-axis permissions (modifies_model/touches_gui/writes_disk), 4 ToolAnnotations fields, ETABS_MCP_NO_EXPORT mode, and the OAPI tools search_oapi/describe_oapi/call_oapi (v0.2.1). Regenerate only on purpose.",
         "counts": {mode: len(rows) for mode, rows in modes.items()},
         "modes": modes,
     }

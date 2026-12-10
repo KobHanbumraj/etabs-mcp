@@ -1339,6 +1339,7 @@ def test_context_stale_closed_pin_and_live_model_mismatch_never_switch_silently(
     assert ctx_stale["pin_status"] == "disconnected"
     assert ctx_stale["selection_required"] is True
     assert "no longer running" in (ctx_stale["pin_error"] or "")
+    assert "select_pid=202" in ctx_stale["pin_error"] and "clear_pin" not in ctx_stale["pin_error"]
     assert ctx_stale["pinned"] == p1.to_dict()
     assert [i["pid"] for i in ctx_stale["instances"]] == [202]
     assert session.pinned() == p1
@@ -1732,3 +1733,60 @@ def test_dead_pinned_pid_with_no_windows_raises_clear_etabs_error(monkeypatch):
     assert not isinstance(info.value, WrongModelError)
     assert session.pinned() == pinned_before
     assert helper.get_object_process_calls == []
+
+
+# ============================================================================
+# ETABS started with no model (GetModelFilename -> None, live 2026-12-07)
+# ============================================================================
+
+
+class _NoModelSap(FakeSapModel):
+    """No model at all: filename None; lock and units may not answer."""
+
+    def __init__(self, *, lock_value: Any = None, units_fail: bool = True):
+        super().__init__("", units_2=None if units_fail else (4, 6, 2), preset=6)
+        self.lock_value = lock_value
+        self.units_fail = units_fail
+
+    def GetModelFilename(self, include_path: bool = True):
+        return None
+
+    def GetModelIsLocked(self):
+        return self.lock_value
+
+    def GetPresentUnits(self):
+        if self.units_fail:
+            raise RuntimeError("no model")
+        return 6
+
+
+def test_context_no_model_reports_model_open_false_not_an_error(monkeypatch):
+    m = _NoModelSap(lock_value=None, units_fail=True)
+    _install_fake_etabs(monkeypatch, [InstanceInfo(pid=101, window_title="ETABS", hwnd=11)], {101: FakeOAPI(m)})
+    ctx = _ctx()
+    assert ctx["pin_status"] == "ok"
+    assert ctx["model_open"] is False
+    assert ctx["model_path"] is None and ctx["save_state"] == "never_saved"
+    assert ctx["locked"] is None
+    assert ctx["model_present_units"] is None and "units_read_error" in ctx
+
+
+def test_context_no_model_lock_and_units_fail_independently(monkeypatch):
+    m = _NoModelSap(lock_value=False, units_fail=True)
+    _install_fake_etabs(monkeypatch, [InstanceInfo(pid=101, window_title="ETABS", hwnd=11)], {101: FakeOAPI(m)})
+    ctx = _ctx()
+    assert ctx["locked"] is False and ctx["model_present_units"] is None
+    session.clear_pin()
+    m2 = _NoModelSap(lock_value=None, units_fail=False)
+    _install_fake_etabs(monkeypatch, [InstanceInfo(pid=102, window_title="ETABS", hwnd=12)], {102: FakeOAPI(m2)})
+    ctx2 = _ctx()
+    assert ctx2["locked"] is None and ctx2["model_present_units"]["enums"]["preset"] == 6
+
+
+def test_context_untitled_model_is_open_but_never_saved(monkeypatch):
+    m = FakeSapModel("", locked=False, units_2=(4, 6, 2), preset=6)  # grid created, not saved yet
+    _install_fake_etabs(monkeypatch, [InstanceInfo(pid=101, window_title="ETABS", hwnd=11)], {101: FakeOAPI(m)})
+    ctx = _ctx()
+    assert ctx["model_open"] is True
+    assert ctx["model_path"] is None and ctx["save_state"] == "never_saved"
+    assert ctx["locked"] is False

@@ -21,6 +21,7 @@ CONTRACT = {
         "call": "method *args @action **kwargs",
         "get_model_is_locked": "model",
         "get_model_filename": "model include_path",
+        "get_open_model_filename": "model include_path",
         "get_results_available": "model",
         "get_present_units_preset": "model",
     },

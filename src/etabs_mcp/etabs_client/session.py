@@ -196,7 +196,7 @@ def _health_check(oapi: Any) -> None:
     model = oapi.SapModel
     if model is None:
         raise EtabsError("Cached ETABS connection has a null SapModel.")
-    api.get_model_filename(model, True)
+    api.get_open_model_filename(model, True)
 
 
 def _norm_display_path(path: str) -> str:
@@ -458,13 +458,26 @@ def current_target(model: Any | None = None) -> Target:
     return Target(pid=active_pid, model_path=resolve_model_path(model), session_id=SESSION_ID)
 
 
+def model_open(model: Any) -> bool | None:
+    """False when ETABS has no model at all (GetModelFilename returns None), True when a
+    model is open (saved or untitled), None when that cannot be read.
+
+    resolve_model_path() returns None for both "no model" and "never saved", so it
+    cannot tell them apart.
+    """
+    try:
+        return model.GetModelFilename(True) is not None
+    except Exception:
+        return None
+
+
 def resolve_model_path(model: Any) -> str | None:
     """Normalized .EDB path of the open model, or None if never saved.
 
     GetModelFilename(True) can return '*.$et' after File.Save: map it to the .EDB
     next to it (check GetModelFilepath() + GetModelFilename(False) and that the file exists).
     """
-    raw = api.get_model_filename(model, True).strip()
+    raw = api.get_open_model_filename(model, True).strip()
     if not raw or raw.startswith("("):
         return None
 
@@ -490,7 +503,7 @@ def resolve_model_path(model: Any) -> str | None:
 
     short_name = ""
     try:
-        short_name = api.get_model_filename(model, False).strip()
+        short_name = api.get_open_model_filename(model, False).strip()
     except Exception:
         short_name = ""
 
@@ -526,7 +539,7 @@ def remember_export_rename(before: str | None, model: Any) -> str | None:
     """
     if not before:
         return None
-    after = api.get_model_filename(model, True).strip()
+    after = api.get_open_model_filename(model, True).strip()
     key = guards._norm_path(after) if after else None
     if not key or key == guards._norm_path(before):
         return None
@@ -536,7 +549,7 @@ def remember_export_rename(before: str | None, model: Any) -> str | None:
 
 def export_renamed_from(model: Any) -> str | None:
     """The .EDB path when the open model's filename was changed by an export, else None."""
-    raw = api.get_model_filename(model, True).strip()
+    raw = api.get_open_model_filename(model, True).strip()
     if not raw:
         return None
     return _export_renames.get(guards._norm_path(raw) or raw)
@@ -593,9 +606,10 @@ def _context_dict(
     locked: bool | None = None,
     state: SaveState | None = None,
     unit_meta: dict | None = None,
+    model_open: bool | None = None,
 ) -> dict:
     meta = unit_meta or {"result_units": None, "model_present_units": None}
-    return {
+    result = {
         "worker_busy": worker_busy,
         "session_id": SESSION_ID,
         "pinned": pinned_target.to_dict() if pinned_target is not None else None,
@@ -611,6 +625,11 @@ def _context_dict(
         "recent_operations": recent_operations,
         "diagnostics": diag,
     }
+    if model_open is not None:
+        result["model_open"] = model_open  # False: ETABS has no model at all (not even untitled)
+    if "units_read_error" in meta:
+        result["units_read_error"] = meta["units_read_error"]
+    return result
 
 
 def _worker_busy_externally() -> bool:
@@ -701,13 +720,19 @@ def _context_on_worker(select_pid: int | None) -> dict:
     if was_already_pinned and select_pid is None and pinned_target.pid not in running_pids:
         _cached_app = None
         _cached_pid = None
+        if len(instances) == 1:
+            next_step = f"call get_context(select_pid={instances[0].pid}) to work on the open ETABS window."
+        elif instances:
+            next_step = "call get_context(select_pid=...) with a pid from `instances`."
+        else:
+            next_step = "open ETABS (or call start_etabs), then call get_context(select_pid=...)."
         return _context_dict(
             worker_busy=False,
             pinned_target=pinned_target,
             pin_status="disconnected",
             pin_error=(
                 f"Pinned ETABS PID {pinned_target.pid} is no longer running. "
-                "Pin was not switched automatically; call get_context(select_pid=...) or clear_pin()."
+                f"Pin was not switched automatically; {next_step}"
             ),
             selection_required=len(instances) > 0,
             instances=instances,
@@ -743,15 +768,19 @@ def _context_on_worker(select_pid: int | None) -> dict:
         )
 
     live_path = resolve_model_path(model)
-    locked = api.get_model_is_locked(model)
+    is_open = model_open(model)
+    # A freshly started ETABS with no model may not answer lock/units reads: report None, not an error.
+    try:
+        locked: bool | None = api.get_model_is_locked(model)
+    except Exception:
+        locked = None
     state = save_state(model)
     if (hasattr(model, "GetPresentUnits_2") and hasattr(model, "SetPresentUnits_2")) or hasattr(
         model, "GetPresentUnits"
     ):
-        unit_snap: UnitsSnapshot | None = units.read_present_units(model)
+        unit_meta = units.screen_units_metadata(model)
     else:
-        unit_snap = None
-    unit_meta = units.units_metadata(unit_snap, in_guard=False)
+        unit_meta = units.units_metadata(None, in_guard=False)
 
     matches_pin = guards._norm_path(live_path) == guards._norm_path(pinned_target.model_path)
     pin_status = "ok" if matches_pin else "mismatch"
@@ -775,6 +804,7 @@ def _context_on_worker(select_pid: int | None) -> dict:
         locked=locked,
         state=state,
         unit_meta=unit_meta,
+        model_open=is_open,
         recent_operations=recent,
         diag=_diag_on_worker(pinned_target.pid),
     )

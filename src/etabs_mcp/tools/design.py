@@ -200,7 +200,7 @@ def _model_file(model) -> str:
         resolved = session.resolve_model_path(model)
         if resolved:
             return resolved
-        name = api.get_model_filename(model, True)
+        name = api.get_open_model_filename(model, True)
     except Exception:
         return ""
     return name if isinstance(name, str) else ""
